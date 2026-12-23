@@ -9,10 +9,11 @@ nécessaires, **coordonne** le travail des experts et rend une réponse **unique
 prudente et traçable**.
 
 > Le site Vercel (`agroguidci.vercel.app`) est la vitrine : il présente le système et
-> publie sa spécification. Son formulaire « Conseil » interroge le moteur hébergé
-> (`agroguidci-saas.vercel.app`, `POST /api/demande`). Le runtime complet — orchestrateurs,
-> sept agents, supervision, validations humaines — tourne sur un poste, pas dans
-> l'environnement serverless : voir « Déploiement » en fin de document.
+> publie sa spécification. Son formulaire « Conseil » poste sur `/api/demande`, relayé par
+> les fonctions `api/*` vers le moteur hébergé (VPS, variable `AGRO_ENGINE_URL`). Le runtime
+> complet — orchestrateurs, sept agents, supervision, validations humaines — tourne sur un
+> poste ou sur le VPS, pas dans l'environnement serverless : voir « Déploiement » en fin de
+> document.
 
 ## Composition
 
@@ -320,12 +321,12 @@ Aucune modification du moteur (coordinateur, boucle d'agent) n'est nécessaire.
 |---|---|---|
 | **GitHub** — https://github.com/aicmaxter/agroguidci | le code complet (moteur, agents, outils, tests, `SOUL.md`) | publié, branche `main` |
 | **Vercel** — https://agroguidci.vercel.app | la **vitrine et la spécification** (`web/`) | déployé, `READY` |
-| **Vercel** — https://agroguidci-saas.vercel.app | le **moteur en ligne** : `POST /api/demande` (agents hébergés) | déployé, `READY` |
+| **VPS** | le **moteur en ligne** : `POST /api/demande` (agents hébergés) | voir `DEPLOIEMENT-VPS.md` |
 
 La vitrine est un site statique (aucun build) : `web/index.html` + `web/assets/`. Son
-formulaire « Conseil » n'appelle pas un faux service — il poste sur `/api/demande`,
-que `vercel.json` réécrit vers `agroguidci-saas.vercel.app/api/demande`. Sans réponse du
-moteur, la page affiche l'échec tel quel et n'invente aucun conseil.
+formulaire « Conseil » n'appelle pas un faux service — il poste sur `/api/demande`, relayé
+par les fonctions `api/*.js` vers le moteur désigné par `AGRO_ENGINE_URL` (sinon 503). Sans
+réponse du moteur, la page affiche l'échec tel quel et n'invente aucun conseil.
 
 Projet Vercel `agroguidci-site` **non lié à Git** : un `git push` ne déploie rien.
 
@@ -412,9 +413,9 @@ les fonctions `api/demande.js` et `api/missions/[id].js` du projet Vercel relaie
 requêtes et détiennent seules `AGRO_ENGINE_URL` / `AGRO_ENGINE_KEY` — la clé n'apparaît
 ni dans la page, ni dans le dépôt. Procédure complète : `DEPLOIEMENT-VPS.md`.
 
-Tant que `AGRO_ENGINE_URL` n'est pas renseignée, les fonctions retombent sur le moteur
-hébergé `agroguidci-saas.vercel.app` (autre projet Next.js, même corpus `knowledge/`,
-sans supervision ni état disque) : c'est un repli, pas la cible.
+Si `AGRO_ENGINE_URL` n'est pas renseignée ou est invalide, les fonctions refusent toute
+cible tierce et rendent 503 (`AGRO_RELAIS_STRICT=0` rétablit un repli vers le moteur VPS
+par défaut, jamais vers un autre domaine).
 
 **Contenus exclus de la publication** (`.gitignore`) : `.env`, `.agent-token*.json` (jetons
 d'enrôlement), `data/` (dossiers producteurs — données personnelles), `out/`, `logs/`.
